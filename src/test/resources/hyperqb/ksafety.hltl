@@ -1,0 +1,1 @@
+forall a. forall b. X((G(((vxbit0_a <-> vxbit0_b) & (vxbit1_a <-> vxbit1_b) & (vxbit2_a <-> vxbit2_b) & (vxbit3_a <-> vxbit3_b))) -> (G ((vhalt_a & vhalt_b) -> (((vybit0_a <-> vybit0_b) & (vybit1_a <-> vybit1_b) & (vybit2_a <-> vybit2_b) & (vybit3_a <-> vybit3_b) & (vybit4_a <-> vybit4_b) & (vybit5_a <-> vybit5_b)))))))

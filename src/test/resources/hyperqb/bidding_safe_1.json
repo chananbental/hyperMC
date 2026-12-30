@@ -1,0 +1,6 @@
+{"atomicPropositions":["vbidding","vwinnerbit0","vwinnerbit1"],"initialState":"2","states":{"0":{"labels":[],"transitions":["1"]},
+"1":{"labels":["vwinnerbit0","vwinnerbit1"],"transitions":["1"]},
+"2":{"labels":["vbidding"],"transitions":["3"]},
+"3":{"labels":["vbidding"],"transitions":["4"]},
+"4":{"labels":["vbidding"],"transitions":["5"]},
+"5":{"labels":["vbidding"],"transitions":["0"]}}}

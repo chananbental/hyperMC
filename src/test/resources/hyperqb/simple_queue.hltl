@@ -1,0 +1,1 @@
+forall a. forall b. X((domain0_a -> ((domain1_b -> (G(((vremovedbit0_a <-> vremovedbit0_b) & (vremovedbit1_a <-> vremovedbit1_b) & (vremovedbit2_a <-> vremovedbit2_b))))))))

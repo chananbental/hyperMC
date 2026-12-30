@@ -56,6 +56,7 @@ public final class HyperQBBenchmark {
     public static void main(String[] args) throws Exception {
         Path dir = directory();
         List<String> cases = Files.readAllLines(dir.resolve("cases.txt"));
+        cases.addAll(Files.readAllLines(dir.resolve("additional.txt")));
         if (args.length == 0 || args[0].equals("list")) {
             System.out.println("case states transitions paperStates propertySource autoHyper");
             cases.forEach(System.out::println);
@@ -71,6 +72,7 @@ public final class HyperQBBenchmark {
         String reference = full ? "-" : entry[5];
         String mode = args.length > 1 ? args[1] : "exact";
         var hashes = Files.readAllLines(dir.resolve("verified.sha256"));
+        hashes.addAll(Files.readAllLines(dir.resolve("additional.sha256")));
         for (String file : List.of(modelName + ".json", name + ".hltl")) {
             String hash = hashes.stream().filter(line -> line.endsWith("  " + file)).findFirst()
                     .orElseThrow(() -> new IOException("No audit record for " + file)).split("  ")[0];
@@ -88,14 +90,18 @@ public final class HyperQBBenchmark {
                 new ApproximationCoordinator(strategy(mode), strategy(mode)));
         Path output = args.length > 2 ? Path.of(args[2]) : Path.of("build", "hyperqb", "artifact", "results.tsv");
         Files.createDirectories(output.toAbsolutePath().getParent());
-        System.out.println("Results file: " + output.toAbsolutePath());
+        int roundsLimit = positiveSetting("HYPERQB_MAX_ROUNDS", 20);
+        if (!Boolean.getBoolean("hyperqb.worker")) {
+            supervise(output, name, mode, entry, smvStates, source, reference);
+            return;
+        }
         long start = System.nanoTime();
         String verdict;
         String rounds = "";
         String detail = "";
         RuntimeException failure = null;
         try {
-            var result = checker.check(model, formula);
+            var result = checker.check(model, formula, roundsLimit);
             verdict = result.holds() ? "SAT" : "UNSAT";
             rounds = Integer.toString(result.refinementRounds());
         } catch (RuntimeException e) {
@@ -116,6 +122,57 @@ public final class HyperQBBenchmark {
         if (failure != null) throw failure;
     }
 
+    private static int positiveSetting(String key, int fallback) {
+        int value = Integer.parseInt(System.getenv().getOrDefault(key, Integer.toString(fallback)));
+        if (value < 1) throw new IllegalArgumentException(key + " must be positive");
+        return value;
+    }
+
+    // Only the supervisor appends to the job file. A killed worker cannot leave a partial row.
+    private static void supervise(Path output, String name, String mode, String[] entry, int smvStates,
+                                  String source, String reference) throws Exception {
+        int seconds = positiveSetting("HYPERQB_TIMEOUT_SEC", 120);
+        var runtime = Runtime.getRuntime();
+        Path temp = Files.createTempDirectory("hyperqb-");
+        Path result = temp.resolve("worker.tsv");
+        long start = System.nanoTime();
+        try {
+            var worker = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    "-Xmx" + runtime.maxMemory() / (1024 * 1024) + "m", "-Xss8m",
+                    "-XX:ActiveProcessorCount=" + runtime.availableProcessors(),
+                    "-Djava.io.tmpdir=" + temp, "-Dhyperqb.worker=true", "-cp", System.getProperty("java.class.path"),
+                    HyperQBBenchmark.class.getName(), name, mode, result.toString()).inheritIO().start();
+            boolean finished;
+            try {
+                finished = worker.waitFor(seconds, java.util.concurrent.TimeUnit.SECONDS);
+            } finally {
+                if (worker.isAlive()) {
+                    var children = worker.descendants().toList();
+                    worker.destroyForcibly();
+                    children.forEach(ProcessHandle::destroyForcibly);
+                    worker.waitFor();
+                }
+            }
+            var lines = finished && Files.exists(result) ? Files.readAllLines(result) : List.<String>of();
+            if (lines.size() == 2 && HEADER.equals(lines.getFirst())) {
+                appendResult(output, lines.getLast());
+            } else {
+                String detail = finished ? "Worker exited " + worker.exitValue() : "Exceeded " + seconds + " seconds";
+                appendResult(output, String.join("\t", name, mode, entry[1], finished ? "ERROR" : "TIMEOUT",
+                        "", Long.toString((System.nanoTime() - start) / 1_000_000), detail,
+                        Integer.toString(smvStates), entry[3], source, reference, "UNVERIFIED"));
+            }
+            if (finished && (worker.exitValue() != 0 || lines.size() != 2)) {
+                throw new IllegalStateException("Benchmark failed for " + name + " " + mode);
+            }
+        } finally {
+            try (var files = Files.list(temp)) {
+                for (Path file : files.toList()) Files.deleteIfExists(file);
+            }
+            Files.deleteIfExists(temp);
+        }
+    }
+
     static void appendResult(Path output, String row) throws IOException {
         boolean first = Files.notExists(output) || Files.size(output) == 0;
         if (!first) {
@@ -125,6 +182,8 @@ public final class HyperQBBenchmark {
         }
         Files.writeString(output, (first ? HEADER + "\n" : "") + row + "\n",
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        if (Boolean.getBoolean("hyperqb.worker")) return;
+        System.out.println("Results file: " + output.toAbsolutePath());
         System.out.println(HEADER);
         System.out.println(row);
     }

@@ -26,6 +26,35 @@ public class SpotAutomatonUtil {
         return parser.parse(hoa);
     }
 
+    public boolean isIncluded(NBA domain, NBA violations) {
+        try {
+            Path left = Files.createTempFile("domain-", ".hoa");
+            try {
+                Path right = Files.createTempFile("violations-", ".hoa");
+                try {
+                    Files.writeString(left, writer.write(domain));
+                    Files.writeString(right, writer.write(violations));
+                    // Projection can leave thousands of equivalent states on either side.
+                    for (Path path : List.of(right, left)) {
+                        String reduced = run(List.of("autfilt", "--small", "-B", toSpotPath(path)));
+                        Files.writeString(path, reduced);
+                    }
+                    var result = runProcess(List.of("autfilt",
+                            "--count", "--included-in=" + toSpotPath(right), toSpotPath(left)));
+                    if (result.exitCode() == 0 && "1".equals(result.stdout().strip())) return true;
+                    if (result.exitCode() == 1 && "0".equals(result.stdout().strip())) return false;
+                    throw new IllegalStateException("Spot inclusion failed: " + result);
+                } finally {
+                    Files.deleteIfExists(right);
+                }
+            } finally {
+                Files.deleteIfExists(left);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public NBA complement(NBA nba) {
         try {
             Path temp = Files.createTempFile("nba-", ".hoa");
@@ -74,7 +103,7 @@ public class SpotAutomatonUtil {
         ProcessResult result = runProcess(command);
 
         if (result.exitCode() != 0) {
-            throw new IllegalStateException("Command failed: " + String.join(" ", command) + "\nstdout:\n" + result.stdout() + "\nstderr:\n" + result.stderr());
+            throw new IllegalStateException("Command failed (exit " + result.exitCode() + "): " + String.join(" ", command) + "\nstdout:\n" + result.stdout() + "\nstderr:\n" + result.stderr());
         }
 
         return result.stdout();
@@ -94,8 +123,10 @@ public class SpotAutomatonUtil {
             try {
                 ProcessBuilder pb = new ProcessBuilder(fullCommand);
                 Process p = pb.start();
+                var errors = new java.util.concurrent.FutureTask<>(() -> p.getErrorStream().readAllBytes());
+                Thread.startVirtualThread(errors);
                 String stdout = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-                String stderr = new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+                String stderr = new String(errors.get(), StandardCharsets.UTF_8);
                 int exit = p.waitFor();
                 result = new ProcessResult(exit, stdout, stderr);
             } catch (Exception e) {

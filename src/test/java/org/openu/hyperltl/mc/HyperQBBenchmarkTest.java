@@ -29,6 +29,7 @@ class HyperQBBenchmarkTest {
     @Test
     void unverifiedRunsCannotPassAsAgreement() {
         assertEquals("UNVERIFIED", HyperQBBenchmark.comparison("INCONCLUSIVE", "SAT"));
+        assertEquals("UNVERIFIED", HyperQBBenchmark.comparison("TIMEOUT", "SAT"));
         assertEquals("UNVERIFIED", HyperQBBenchmark.comparison("SAT", "-"));
         assertEquals("DISAGREES", HyperQBBenchmark.comparison("UNSAT", "SAT"));
         assertEquals("AGREES", HyperQBBenchmark.comparison("SAT", "SAT"));
@@ -40,7 +41,8 @@ class HyperQBBenchmarkTest {
     void archiveInputsMatchAuditedFiles() throws Exception {
         var dir = HyperQBBenchmark.directory();
         var hashes = Files.readAllLines(dir.resolve("verified.sha256"));
-        assertEquals(32, hashes.size());
+        hashes.addAll(Files.readAllLines(dir.resolve("additional.sha256")));
+        assertEquals(98, hashes.size());
         for (String line : hashes) {
             String[] entry = line.split("  ");
             HyperQBBenchmark.verifyFile(dir.resolve(entry[1]), entry[0]);
@@ -83,12 +85,14 @@ class HyperQBBenchmarkTest {
     void checkPublishedInputs() throws Exception {
         var dir = HyperQBBenchmark.directory();
         var rows = Files.readAllLines(dir.resolve("cases.txt"));
-        assertEquals(14, rows.size());
+        rows.addAll(Files.readAllLines(dir.resolve("additional.txt")));
+        assertEquals(47, rows.size());
+        assertEquals(47, rows.stream().map(row -> row.split(" ")[0]).distinct().count());
         for (String row : rows) {
             String[] fields = row.split(" ");
             assertEquals(6, fields.length);
             String name = fields[0];
-            assertTrue(List.of("SAT", "UNSAT", "SAT_INIT").contains(fields[5]));
+            assertTrue(List.of("SAT", "UNSAT", "SAT_INIT", "-").contains(fields[5]));
             var model = SystemModelLoader.load(dir.resolve(name + ".json"));
             assertEquals(Integer.parseInt(fields[1]), model.states().size(), name);
             assertEquals(Integer.parseInt(fields[2]), model.states().values().stream()
@@ -107,9 +111,9 @@ class HyperQBBenchmarkTest {
                 assertTrue(alternate.body().atomicPropositions().containsAll(List.of("goal_a", "goal_b", "act4_a")));
             }
             var formula = new HyperLTLParser().parse(text);
-            assertEquals(2, formula.quantifiers().size(), name);
+            assertTrue(formula.quantifiers().size() >= 2 && formula.quantifiers().size() <= 5, name);
             assertEquals(model.initialState().equals("start"), text.contains(". X("), name);
-            var atoms = Pattern.compile("(\\w+)_[ab]\\b").matcher(text);
+            var atoms = Pattern.compile("(\\w+)_[a-e]\\b").matcher(text);
             while (atoms.find()) assertTrue(model.atomicPropositions().contains(atoms.group(1)), name);
         }
     }

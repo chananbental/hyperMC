@@ -1,0 +1,1 @@
+forall a. exists b. X((domain0_a -> ((domain1_b & (G(((vinvokedpop_a <-> vinvokedpop_b))&((vreturningpop_a <-> vreturningpop_b))&((vpopreturn_a <-> vpopreturn_b))& ((vinvokedpush_a <-> vinvokedpush_b))&((vreturningpush_a <-> vreturningpush_b))&((vpushreturn_a <-> vpushreturn_b))))))))

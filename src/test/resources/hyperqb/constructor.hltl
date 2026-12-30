@@ -1,0 +1,1 @@
+forall a. exists b. X((domain0_a -> ((domain1_b & (G((((vjbit0_a <-> vjbit0_b) & (vjbit1_a <-> vjbit1_b)))))))))

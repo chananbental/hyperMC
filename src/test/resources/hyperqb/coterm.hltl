@@ -1,0 +1,1 @@
+forall a. forall b. (F(vhalt_a)) <-> (F(vhalt_b))

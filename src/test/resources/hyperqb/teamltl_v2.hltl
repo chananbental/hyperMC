@@ -1,0 +1,1 @@
+exists a. exists b. forall c. X((G((vgoala_a <-> vgoala_c))) | (G((vgoalb_b <-> vgoalb_c))))

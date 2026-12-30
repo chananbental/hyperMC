@@ -1,0 +1,7 @@
+{"atomicPropositions":["vhighbit0","vlowbit0"],"initialState":"start","states":{"0":{"labels":[],"transitions":["1"]},
+"1":{"labels":[],"transitions":["2"]},
+"2":{"labels":[],"transitions":["2"]},
+"3":{"labels":["vhighbit0"],"transitions":["4"]},
+"4":{"labels":["vhighbit0"],"transitions":["5"]},
+"5":{"labels":["vhighbit0","vlowbit0"],"transitions":["5"]},
+"start":{"labels":[],"transitions":["0","3"]}}}

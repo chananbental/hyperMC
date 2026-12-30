@@ -1,0 +1,1 @@
+forall a. exists b. X((G( (!(((vp1secinbit0_a <-> vp1secinbit0_b) & (vp1secinbit1_a <-> vp1secinbit1_b)))) ) & (G( (((vsecread_a <-> vsecread_b)) & ((vsecwrite_a <-> vsecwrite_b)) & ((vunclassread_a <-> vunclassread_b))& ((vunclasswrite_a <-> vunclasswrite_b)))| (((vp2unclassoutbit0_a <-> vp2unclassoutbit0_b) & (vp2unclassoutbit1_a <-> vp2unclassoutbit1_b)))))))

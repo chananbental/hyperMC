@@ -20,15 +20,26 @@ environment with Java 25 and Spot. Run these commands from the extracted
 ```bash
 bash run-benchmarks.sh hyperqb list
 bash run-benchmarks.sh submit hyperqb NI_incorrect exact
-bash run-benchmarks.sh submit hyperqb all scc --cpus-per-task=2 --mem=16G --time=04:00:00
+HYPERQB_TIMEOUT_SEC=120 bash run-benchmarks.sh submit hyperqb new all --cpus-per-task=2 --mem=16G --time=04:00:00
 HYPERQB_HEAP=8g bash run-benchmarks.sh submit hyperqb all all --cpus-per-task=2 --mem=16G --time=12:00:00
 ```
 
-Choose a case name or `all`, then a strategy or `all`. Extra arguments go to
+Choose a case name, `original` (14), `new` (33) or `all` (47), then a strategy
+or `all`. The full suite runs 141 checks serially. Extra arguments go to
 `sbatch`, including `--account` and `--partition`. Defaults are one CPU, 8 GiB
-of memory, two hours and a 4 GiB Java heap. Leave memory for Spot and JVM
+of memory and a 4 GiB Java heap. Leave memory for Spot and JVM
 overhead. The job runs serially in fresh JVMs. CPU allocation sets the JVM
-processor count and OpenMP thread count. The time limit covers the entire job.
+processor count and OpenMP thread count. Slurm `--time` covers the entire job.
+The submit wrapper estimates a default from the number of checks, the
+per-check timeout, five seconds overhead per check and five minutes of slack.
+
+`HYPERQB_TIMEOUT_SEC` defaults to 120 seconds per case and strategy, including
+worker startup and Spot. The supervisor stops a timed-out worker, records
+`TIMEOUT` with `UNVERIFIED` and continues. `HYPERQB_MAX_ROUNDS` defaults
+to 20 in these benchmarks. Set it to 5 to reproduce the old refinement cap.
+Both settings take positive integers and also work with the Gradle task.
+Successful rows time the checker alone. Timeout rows time the whole worker.
+A scheduler kill can interrupt even the supervisor.
 
 Each completed check appends one row to `results/job-JOBID/results.tsv`.
 The columns give case, strategy, states, verdict, refinement rounds, checker
@@ -40,9 +51,9 @@ Inside an interactive allocation, omit `submit` and all resource options.
 
 ## Reading the results
 
-The 14 default inputs follow the HyperQB command lines in the authors'
+The 47 inputs follow the HyperQB command lines in the authors'
 [Zenodo artifact, record 20085800](https://zenodo.org/records/20085800),
-file `build/HyperRUSTY/run_hltl_1.sh` inside the image. HyperMC checks unbounded
+scripts `build/HyperRUSTY/run_hltl_1.sh` and `run_hltl_2.sh` inside the image. HyperMC checks unbounded
 HyperLTL. HyperQB uses bounds and backend-specific semantics. Compare the
 three HyperMC strategies on identical inputs. Treat published times as context.
 
@@ -58,6 +69,27 @@ three HyperMC strategies on identical inputs. Treat published times as context.
   Disagreements are written before the job reports failure.
 * The launcher checks the model and formula against audited SHA-256 hashes.
   Use a fresh job directory. Old TSV headers are rejected.
+
+## Job 1641577 and the original 14 cases
+
+| Strategy | SAT | UNSAT | Inconclusive | Spot errors | Total seconds |
+|---|---:|---:|---:|---:|---:|
+| exact | 4 | 5 | 0 | 5 | 1198.6 |
+| scc | 6 | 4 | 2 | 2 | 1373.6 |
+| reachability | 0 | 4 | 5 | 5 | 1234.4 |
+
+All 23 conclusive rows agreed with their references. Both approximation
+strategies exhausted five rounds on both NI cases. Reachability also ran
+out on SP 100, 400 and 3600. Failed complement calls consumed 3004 of
+3807 seconds. All three SP 1600 errors reported Spot's 32 acceptance-set
+limit. The nine robustness errors had empty stderr, so their cause remains
+unknown. The new outer existential check asks whether any system word lies
+outside the projected violation language. It avoids materializing the final
+complement. Product exploration now drops guards falsified by the current
+state before visiting successors, preserving all feasible runs.
+
+A 120-second cap would have stopped ten failed runs and two successful
+SCC runs. Use `HYPERQB_TIMEOUT_SEC=360` for Bakery7 and Bakery11 if needed.
 
 | Case | Paper | NuSMV | HyperMC | AutoHyper |
 |---|---:|---:|---:|---|
@@ -76,7 +108,7 @@ three HyperMC strategies on identical inputs. Treat published times as context.
 | `robotic_sp_3600` | 357 | 404 | 404 | SAT |
 | `robotic_sp_400` | 126 | 891 | 891 | SAT |
 
-Only Bakery3 matches the published count. All 14 archived models matched
+Among the original 14, only Bakery3 matches the published count. All 14 archived models matched
 the previously imported GitHub files byte for byte. The NuSMV audit
 confirmed every initial state, state label and transition after the two
 syntax repairs below. The reason for the remaining published count
@@ -117,3 +149,67 @@ in SP 1600 and removal of four duplicate direction declarations in SP 3600.
 The audit applies those fixes in memory and retains the direction definitions.
 
 See `benchmarks/hyperqb/README.md` in the source checkout for reproduction.
+
+## Additional Table 1 cases
+
+The following counts include the union of all distinct input systems.
+A shared start adds one state for multiple initial choices. Each trace is
+restricted to the system assigned in the archived command. The domain
+condition is an implication for a universal and a conjunction for an
+existential. Component tags never change after the shared start. Moving
+the guarded quantifiers to the front preserves truth because every domain
+is nonempty and each tag depends only on its own trace.
+
+| Case | Paper | NuSMV | HyperMC | AutoHyper |
+|---|---:|---:|---:|---|
+| `snark1` | 4914/548 | 2128 | 2129 | UNSAT |
+| `nrp_correct` | 69 | 63 | 63 | SAT |
+| `nrp_incorrect` | 69 | 34 | 34 | UNSAT |
+| `mutation` | 32 | 30 | 31 | SAT |
+| `coterm` | 9 | 53 | 53 | SAT |
+| `deniability` | 13 | 2199 | 2200 | - |
+| `buffer_scheduled_classic` | 42 | 228 | 229 | UNSAT |
+| `buffer_scheduled_intrans_od` | 42 | 228 | 229 | SAT |
+| `buffer_scheduled_intrans_gmni` | 42 | 228 | 229 | SAT |
+| `buffer_unscheduled_classic` | 16 | 876 | 877 | UNSAT |
+| `niexp_tini` | 16 | 576 | 577 | SAT |
+| `niexp_tsni` | 16 | 576 | 577 | SAT |
+| `ksafety` | 35 | 462 | 463 | SAT |
+| `mapsynth1` | 9 | 33 | 34 | SAT |
+| `mapsynth2` | 10 | 499 | 500 | - |
+| `teamltl_v1` | 65 | 65 | 66 | UNSAT |
+| `teamltl_v2` | 257 | 145 | 146 | UNSAT |
+| `ndet_v1` | 4 | 6 | 7 | UNSAT |
+| `ndet_v2` | 17 | 33 | 34 | UNSAT |
+| `ndet_v3` | 8 | 34 | 34 | UNSAT |
+| `bank_v1` | 20 | 864 | 865 | UNSAT |
+| `bank_v2` | 15 | 155 | 156 | UNSAT |
+| `bank_v3` | 14 | 146 | 147 | UNSAT |
+| `constructor` | 26 | 153 | 154 | SAT |
+| `bidding_safe_1` | 17 | 6 | 6 | SAT |
+| `bidding_safe_2` | 12 | 33 | 33 | SAT |
+| `bidding_safe_3` | 16 | 577 | 577 | SAT |
+| `bidding_unsafe` | 15 | 153 | 153 | UNSAT |
+| `iqueue` | 89 | 15874 | 15875 | - |
+| `keypad` | 6 | 400 | 401 | - |
+| `simple_queue` | 49 | 22 | 23 | UNSAT |
+| `emm_aba` | 56 | 2976 | 2977 | UNSAT |
+| `lazy_list` | 34 | 16189 | 16190 | - |
+
+A dash marks an AutoHyper timeout at 35 seconds. References apply to the
+translated, unbounded inputs. They do not establish equivalence to a
+bounded HyperQB run or explain the paper's state-count discrepancies.
+
+## Running the authors' SMT implementation
+
+From the compiled HyperRUSTY checkout with the HyperQB environment active,
+submit the separate script from the extracted bundle. It uses the authors'
+two drivers and GNU time. Replace the example path with your bundle path.
+
+```bash
+TIMEOUT_SEC=120 sbatch --export=ALL --cpus-per-task=2 --mem=16G --time=04:00:00 /path/to/hypermc-benchmarks/hyperqb14.sbatch all
+```
+
+The filename is retained for compatibility. Select `original` (default),
+`new` or `all`. Find timings in `results-hyperqb-JOBID/results.csv` and
+inspect each case's `run.log` for the native solver output.

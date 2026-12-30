@@ -1,0 +1,1 @@
+forall a. exists b. X(F(vhalt_a) -> G(((vhalt_b)->((!((vhigh_a <-> vhigh_b))) & (((vxbit0_a <-> vxbit0_b) & (vxbit1_a <-> vxbit1_b) & (vxbit2_a <-> vxbit2_b) & (vxbit3_a <-> vxbit3_b)))))))

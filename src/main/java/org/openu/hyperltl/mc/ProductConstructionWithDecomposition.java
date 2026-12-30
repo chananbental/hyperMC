@@ -13,27 +13,7 @@ public final class ProductConstructionWithDecomposition {
     /** Restrict to system traces, then existentially eliminate this trace's alphabet. */
     public static ProductBuildResult eliminate(NBA left, BuiltSystemAutomaton system,
                                                SystemModel model, String variable) {
-        ProductBuildResult product = intersect(left, system);
-        Set<String> fixedAps = new HashSet<>(system.nba().atomicPropositions());
-        Map<Integer, List<NBA.Transition>> edges = new LinkedHashMap<>();
-        for (int source = 0; source < product.nba().stateCount(); source++) {
-            int systemState = product.decomposition().get(source).rightState();
-            String stateName = system.automatonStateToSystemState().get(systemState);
-            Set<String> valuation = new HashSet<>();
-            for (String ap : model.states().get(stateName).labels()) valuation.add(ap + "_" + variable);
-            List<NBA.Transition> outgoing = new ArrayList<>();
-            for (NBA.Transition edge : product.nba().outgoing(source)) {
-                BooleanFormula guard = substitute(edge.label(), fixedAps, valuation);
-                if (!(guard instanceof BoolConst constant && !constant.value())) {
-                    outgoing.add(new NBA.Transition(source, edge.to(), guard));
-                }
-            }
-            edges.put(source, outgoing);
-        }
-        NBA nba = product.nba();
-        return new ProductBuildResult(new NBA(
-                nba.atomicPropositions().stream().filter(ap -> !fixedAps.contains(ap)).toList(),
-                nba.initialStates(), edges, nba.acceptingStates(), nba.stateCount()), product.decomposition());
+        return build(left, system, model, variable);
     }
 
     private static BooleanFormula substitute(BooleanFormula formula, Set<String> fixed, Set<String> valuation) {
@@ -62,9 +42,16 @@ public final class ProductConstructionWithDecomposition {
     }
 
     public static ProductBuildResult intersect(NBA left, BuiltSystemAutomaton rightSystem) {
+        return build(left, rightSystem, null, null);
+    }
+
+    private static ProductBuildResult build(NBA left, BuiltSystemAutomaton rightSystem,
+                                            SystemModel model, String variable) {
         return runAndTime(() -> {
             NBA right = rightSystem.nba();
-            List<String> mergedAp = mergeAps(left.atomicPropositions(), right.atomicPropositions());
+            Set<String> fixed = new HashSet<>(right.atomicPropositions());
+            List<String> mergedAp = model == null ? mergeAps(left.atomicPropositions(), right.atomicPropositions())
+                    : left.atomicPropositions().stream().filter(ap -> !fixed.contains(ap)).toList();
 
             record ProductState(int leftState, int rightState, int phase) {
             }
@@ -99,9 +86,18 @@ public final class ProductConstructionWithDecomposition {
                     accepting.add(curId);
                 }
 
+                // Every outgoing system edge carries the exact source valuation.
+                // Substitute before exploring successors so false edges never enqueue states.
+                Set<String> valuation = new HashSet<>();
+                if (model != null) {
+                    String source = rightSystem.automatonStateToSystemState().get(cur.rightState);
+                    for (String ap : model.states().get(source).labels()) valuation.add(ap + "_" + variable);
+                }
                 for (NBA.Transition lt : left.outgoing(cur.leftState)) {
+                    BooleanFormula projected = model == null ? lt.label() : substitute(lt.label(), fixed, valuation);
+                    if (model != null && projected instanceof BoolConst c && !c.value()) continue;
                     for (NBA.Transition rt : right.outgoing(cur.rightState)) {
-                        BooleanFormula guard = new BoolAnd(lt.label(), rt.label());
+                        BooleanFormula guard = model == null ? new BoolAnd(lt.label(), rt.label()) : projected;
 
                         int nextPhase = cur.phase;
                         if (cur.phase == 0 && left.acceptingStates().contains(lt.to())) {

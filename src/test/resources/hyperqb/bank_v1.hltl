@@ -1,0 +1,1 @@
+forall a. forall b. exists c. X(G(((vresultbit0_a <-> vresultbit0_c) & (vresultbit1_a <-> vresultbit1_c))) & G(((vloginfobit0_b <-> vloginfobit0_c) & (vloginfobit1_b <-> vloginfobit1_c))))

@@ -1,0 +1,1 @@
+exists a. forall b. X(((!vactionbit0_a & !vactionbit1_a)) U ((!vbeveragebit0_a)))

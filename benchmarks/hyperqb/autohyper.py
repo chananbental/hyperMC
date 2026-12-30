@@ -19,6 +19,12 @@ def export(name, target, native_init):
             raise ValueError("Missing initial-state wrapper")
         formula = prefix + ". " + body[:-1]
     aps = model["atomicPropositions"]
+    # AutoHyper requires every variable to occur, even the unused mutation trace.
+    for var in re.findall(r"(?:exists|forall) (\w+)\.", formula):
+        if not re.search(r"_" + var + r"\b", formula):
+            atom = aps[0] + "_" + var
+            prefix, body = formula.rsplit(". ", 1)
+            formula = prefix + ". (" + body.strip() + ") & (" + atom + " | !" + atom + ")"
     ids = {key: i for i, key in enumerate(model["states"])}
     with (target / "model.txt").open("w") as out:
         print("Variables:", *['("%s" Bool)' % ap for ap in aps], file=out)
@@ -29,7 +35,7 @@ def export(name, target, native_init):
             print("State:", ids[key], "{", *labels, "}", file=out)
             print(*(ids[t] for t in state["transitions"]), file=out)
         print("--END--", file=out)
-    (target / "formula.hq").write_text(re.sub(r'\b(\w+)_([ab])\b', r'{"\1"_\2}', formula))
+    (target / "formula.hq").write_text(re.sub(r'\b(\w+)_([a-e])\b', r'{"\1"_\2}', formula))
 
 
 if __name__ == "__main__":
@@ -43,7 +49,8 @@ if __name__ == "__main__":
     parser.add_argument("--initial-proof", action="store_true",
                         help="Check the sufficient initial-action invariant for the action cases")
     args = parser.parse_args()
-    rows = [line.split() for line in (MODELS / "cases.txt").read_text().splitlines()]
+    rows = [line.split() for manifest in ("cases.txt", "additional.txt")
+            for line in (MODELS / manifest).read_text().splitlines()]
     references = {row[0]: row[-1].split("_")[0] for row in rows}
     failed = False
     for name in args.cases or references:

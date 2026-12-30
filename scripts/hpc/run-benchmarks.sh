@@ -8,22 +8,28 @@ if [[ "$mode" == hyperqb || ( "$mode" == submit && "${2:-}" == hyperqb ) ]]; the
     if [[ "$mode" == submit ]]; then submit=true; shift; fi
     shift
     manifest="$bundle_dir/classes/hyperqb/cases.txt"
+    extra="$bundle_dir/classes/hyperqb/additional.txt"
     if [[ "${1:-}" == list ]]; then
         echo 'case states transitions paperStates propertySource autoHyper'
-        cat "$manifest"
+        cat "$manifest" "$extra"
         echo "Optional full_robustness_{100,400,1600,3600} uses AutoHyper 5.1.hq"
         exit 0
     fi
     if (( $# < 2 )); then
-        echo 'Usage: bash run-benchmarks.sh [submit] hyperqb CASE|all exact|scc|reachability|all [sbatch options]' >&2
+        echo 'Usage: bash run-benchmarks.sh [submit] hyperqb CASE|original|new|all exact|scc|reachability|all [sbatch options]' >&2
         exit 2
     fi
     selected="$1"
     strategy="$2"
     shift 2
-    mapfile -t cases < <(cut -d' ' -f1 "$manifest")
+    manifests=("$manifest" "$extra")
+    case "$selected" in
+        original) manifests=("$manifest") ;;
+        new) manifests=("$extra") ;;
+    esac
+    mapfile -t cases < <(cut -d' ' -f1 "${manifests[@]}")
     (( ${#cases[@]} )) || exit 1
-    if [[ "$selected" != all ]]; then
+    if [[ "$selected" != all && "$selected" != original && "$selected" != new ]]; then
         printf '%s\n' "${cases[@]}" | grep -Fxq -- "${selected/#full_robustness_/robotic_robustness_}" || { echo "Unknown case: $selected" >&2; exit 2; }
         cases=("$selected")
     fi
@@ -32,9 +38,19 @@ if [[ "$mode" == hyperqb || ( "$mode" == submit && "${2:-}" == hyperqb ) ]]; the
         exact|scc|reachability) strategies=("$strategy") ;;
         *) echo "Unknown strategy: $strategy" >&2; exit 2 ;;
     esac
+    export HYPERQB_TIMEOUT_SEC="${HYPERQB_TIMEOUT_SEC:-120}"
+    export HYPERQB_MAX_ROUNDS="${HYPERQB_MAX_ROUNDS:-20}"
+    for limit in "$HYPERQB_TIMEOUT_SEC" "$HYPERQB_MAX_ROUNDS"; do
+        [[ "$limit" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "Expected a positive integer limit" >&2; exit 2; }
+    done
     if $submit; then
+        minutes=$(( ( ${#cases[@]} * ${#strategies[@]} * (HYPERQB_TIMEOUT_SEC + 5) + 359 ) / 60 ))
+        walltime=("--time=$minutes")
+        for opt in "$@"; do
+            case "$opt" in --time|--time=*|-t*) walltime=() ;; esac
+        done
         cd -- "$bundle_dir"
-        exec sbatch --export=ALL --job-name=hypermc-hyperqb "$@" \
+        exec sbatch --export=ALL --job-name=hypermc-hyperqb "${walltime[@]}" "$@" \
             "$bundle_dir/benchmarks.sbatch" hyperqb "$selected" "$strategy"
     fi
     (( $# == 0 )) || { echo 'Resource options require submit.' >&2; exit 2; }
@@ -85,6 +101,7 @@ ltl2tgba --version
 autfilt --version
 
 if [[ "$mode" == hyperqb ]]; then
+    echo "Limit per run $HYPERQB_TIMEOUT_SEC seconds, up to $HYPERQB_MAX_ROUNDS rounds"
     failed=0
     for name in "${cases[@]}"; do
         for strategy in "${strategies[@]}"; do

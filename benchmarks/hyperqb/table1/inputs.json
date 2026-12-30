@@ -1,0 +1,179 @@
+{
+  "snark1": [
+    "2_snark/snark1_conc.smv",
+    "2_snark/snark1_seq.smv",
+    "2_snark/lin.hq"
+  ],
+  "nrp_correct": [
+    "4_nrp/NRP_correct.smv",
+    "4_nrp/NRP_correct.smv",
+    "4_nrp/NRP_formula.hq"
+  ],
+  "nrp_incorrect": [
+    "4_nrp/NRP_incorrect.smv",
+    "4_nrp/NRP_incorrect.smv",
+    "4_nrp/NRP_formula.hq"
+  ],
+  "mutation": [
+    "6_mutation/mutation_testing.smv",
+    "6_mutation/mutation_testing.smv",
+    "6_mutation/mutation_testing.hq"
+  ],
+  "coterm": [
+    "7_coterm/coterm1.smv",
+    "7_coterm/coterm1.smv",
+    "7_coterm/coterm.hq"
+  ],
+  "deniability": [
+    "8_deniability/electronic_wallet.smv",
+    "8_deniability/electronic_wallet.smv",
+    "8_deniability/electronic_wallet.smv",
+    "8_deniability/den.hq"
+  ],
+  "buffer_scheduled_classic": [
+    "9_buffer/scheduled_buffer.smv",
+    "9_buffer/scheduled_buffer.smv",
+    "9_buffer/classic_OD.hq"
+  ],
+  "buffer_scheduled_intrans_od": [
+    "9_buffer/scheduled_buffer.smv",
+    "9_buffer/scheduled_buffer.smv",
+    "9_buffer/intrans_OD.hq"
+  ],
+  "buffer_scheduled_intrans_gmni": [
+    "9_buffer/scheduled_buffer.smv",
+    "9_buffer/scheduled_buffer.smv",
+    "9_buffer/intrans_GMNI.hq"
+  ],
+  "buffer_unscheduled_classic": [
+    "9_buffer/unscheduled_buffer.smv",
+    "9_buffer/unscheduled_buffer.smv",
+    "9_buffer/classic_OD.hq"
+  ],
+  "niexp_tini": [
+    "10_NIexp/ni_example.smv",
+    "10_NIexp/ni_example.smv",
+    "10_NIexp/tini.hq"
+  ],
+  "niexp_tsni": [
+    "10_NIexp/ni_example.smv",
+    "10_NIexp/ni_example.smv",
+    "10_NIexp/tsni.hq"
+  ],
+  "ksafety": [
+    "11_ksafety/doubleSquare.smv",
+    "11_ksafety/doubleSquare.smv",
+    "11_ksafety/doubleSquare.hq"
+  ],
+  "mapsynth1": [
+    "12_mapsynth/msynth_MM.smv",
+    "12_mapsynth/msynth_MA.smv",
+    "12_mapsynth/msynth_MB.smv",
+    "12_mapsynth/msynth_MA.smv",
+    "12_mapsynth/msynth_MB.smv",
+    "12_mapsynth/msynth.hq"
+  ],
+  "mapsynth2": [
+    "12_mapsynth/msynth2_MM.smv",
+    "12_mapsynth/msynth2_MA.smv",
+    "12_mapsynth/msynth2_MB.smv",
+    "12_mapsynth/msynth2_MA.smv",
+    "12_mapsynth/msynth2_MB.smv",
+    "12_mapsynth/msynth2.hq"
+  ],
+  "teamltl_v1": [
+    "13_teamltl/team.smv",
+    "13_teamltl/team.smv",
+    "13_teamltl/team.smv",
+    "13_teamltl/team.hq"
+  ],
+  "teamltl_v2": [
+    "13_teamltl/team2.smv",
+    "13_teamltl/team2.smv",
+    "13_teamltl/team2.smv",
+    "13_teamltl/team.hq"
+  ],
+  "ndet_v1": [
+    "14_ndet/NI_v1.smv",
+    "14_ndet/NI_v1.smv",
+    "14_ndet/NI.hq"
+  ],
+  "ndet_v2": [
+    "14_ndet/NI_v2.smv",
+    "14_ndet/NI_v2.smv",
+    "14_ndet/NI.hq"
+  ],
+  "ndet_v3": [
+    "14_ndet/NI_v3.smv",
+    "14_ndet/NI_v3.smv",
+    "14_ndet/NI.hq"
+  ],
+  "bank_v1": [
+    "15_bank/bank3_complex_V1.smv",
+    "15_bank/bank3_complex_V1.smv",
+    "15_bank/bank3_complex_V1.smv",
+    "15_bank/gmni.hq"
+  ],
+  "bank_v2": [
+    "15_bank/bank3_complex_V2.smv",
+    "15_bank/bank3_complex_V2.smv",
+    "15_bank/bank3_complex_V2.smv",
+    "15_bank/gmni.hq"
+  ],
+  "bank_v3": [
+    "15_bank/bank3_complex_V3.smv",
+    "15_bank/bank3_complex_V3.smv",
+    "15_bank/bank3_complex_V3.smv",
+    "15_bank/gmni.hq"
+  ],
+  "constructor": [
+    "16_constructor/constructor_atomic.smv",
+    "16_constructor/constructor_seq.smv",
+    "16_constructor/linearizability.hq"
+  ],
+  "bidding_safe_1": [
+    "18_bidding/bid_safe.smv",
+    "18_bidding/bid_safe.smv",
+    "18_bidding/bidding.hq"
+  ],
+  "bidding_safe_2": [
+    "18_bidding/bid_safe_2.smv",
+    "18_bidding/bid_safe_2.smv",
+    "18_bidding/bidding.hq"
+  ],
+  "bidding_safe_3": [
+    "18_bidding/bid_safe_4.smv",
+    "18_bidding/bid_safe_4.smv",
+    "18_bidding/bidding.hq"
+  ],
+  "bidding_unsafe": [
+    "18_bidding/bid_unsafe.smv",
+    "18_bidding/bid_unsafe.smv",
+    "18_bidding/bidding.hq"
+  ],
+  "iqueue": [
+    "19_iqueue/iqueue_conc.smv",
+    "19_iqueue/iqueue_seq.smv",
+    "19_iqueue/iqueue.hq"
+  ],
+  "keypad": [
+    "20_keypad/keypad.smv",
+    "20_keypad/keypad.smv",
+    "20_keypad/keypad_2.hq"
+  ],
+  "simple_queue": [
+    "21_queue/concurrent.smv",
+    "21_queue/atomic.smv",
+    "21_queue/lin.hq"
+  ],
+  "emm_aba": [
+    "22_emm_aba/emm_aba_conc.smv",
+    "22_emm_aba/emm_aba_seq.smv",
+    "22_emm_aba/emm_aba.hq"
+  ],
+  "lazy_list": [
+    "23_lazy_list/lazy_list_conc.smv",
+    "23_lazy_list/lazy_list_seq.smv",
+    "23_lazy_list/lazy_list.hq"
+  ]
+}

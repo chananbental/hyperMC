@@ -1,0 +1,1 @@
+forall a. exists b. G(!(((vhighbit0_a <-> vhighbit0_b) & (vhighbit1_a <-> vhighbit1_b) & (vhighbit2_a <-> vhighbit2_b) & (vhighbit3_a <-> vhighbit3_b)))) & (G(((vlowbit0_a <-> vlowbit0_b) & (vlowbit1_a <-> vlowbit1_b) & (vlowbit2_a <-> vlowbit2_b) & (vlowbit3_a <-> vlowbit3_b))))

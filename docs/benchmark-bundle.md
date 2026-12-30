@@ -1,7 +1,7 @@
 # Portable benchmark bundle
 
-For the 14 optional [HyperQB Table 1 cases](hyperqb-benchmarks.md), use
-`bash run-benchmarks.sh submit hyperqb all scc --cpus-per-task=1 --mem=8G --time=02:00:00`
+For the 47 optional [HyperQB Table 1 cases](hyperqb-benchmarks.md), use
+`bash run-benchmarks.sh submit hyperqb all scc --cpus-per-task=1 --mem=8G`
 in the extracted Linux bundle. Each job writes `results/job-JOBID/results.tsv`.
 
 Build on a computer with Java 25 and working Maven Central access:

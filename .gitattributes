@@ -4,3 +4,6 @@ benchmarks/hyperqb/*.smv -text
 benchmarks/hyperqb/*.hq -text
 benchmarks/hyperqb/LICENSE.txt -text
 src/test/resources/hyperqb/cases.txt text eol=lf
+benchmarks/hyperqb/table1/**/*.smv -text
+benchmarks/hyperqb/table1/**/*.hq -text
+src/test/resources/hyperqb/additional.txt text eol=lf

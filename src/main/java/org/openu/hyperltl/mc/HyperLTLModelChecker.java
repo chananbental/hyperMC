@@ -25,6 +25,11 @@ public final class HyperLTLModelChecker {
     }
 
     public ModelCheckingResult check(SystemModel originalSystem, HyperLTLFormula formula) {
+        return check(originalSystem, formula, 5);
+    }
+
+    public ModelCheckingResult check(SystemModel originalSystem, HyperLTLFormula formula, int maxRounds) {
+        if (maxRounds < 1) throw new IllegalArgumentException("Expected a positive refinement limit");
         if (formula.quantifiers().isEmpty()) {
             throw new IllegalArgumentException("A HyperLTL sentence must have a quantifier prefix.");
         }
@@ -38,7 +43,7 @@ public final class HyperLTLModelChecker {
         String body = formula.body().toSpotString();
         NBA initial = spot.ltlToNba(initiallyNegated ? "!(" + body + ")" : body);
         ApproximationPair previous = null;
-        for (int round = 0; round < 5; round++) {
+        for (int round = 0; round < maxRounds; round++) {
             ApproximationPair pair = approximationCoordinator.approximate(originalSystem, round);
             if (pair.equals(previous)) {
                 throw new IllegalStateException("Inconclusive: approximation refinement made no progress.");
@@ -75,11 +80,22 @@ public final class HyperLTLModelChecker {
             var q = formula.quantifiers().get(i);
             boolean targetNegated = q.quantifier() == Quantifier.FORALL;
             boolean complemented = negated != targetNegated;
-            if (complemented) current = spot.complement(current);
             negated = targetNegated;
             boolean useUnder = (q.quantifier() == Quantifier.EXISTS) == lowerBound;
             SystemModel domain = useUnder ? pair.underApproximation() : pair.overApproximation();
             BuiltSystemAutomaton built = systemAutomatonBuilder.buildForTraceVariable(domain, q.variable());
+            if (i == 0 && complemented && !targetNegated) {
+                // current accepts violations. An existential witness exists exactly
+                // when some domain word lies outside that language.
+                if (!built.nba().atomicPropositions().containsAll(current.atomicPropositions())) {
+                    throw new IllegalArgumentException("Unbound or unknown atomic propositions: " + current.atomicPropositions());
+                }
+                if (hasRejectedPrefix(domain, q.variable(), current)) {
+                    return new Evaluation(true, current, List.of());
+                }
+                return new Evaluation(!spot.isIncluded(built.nba(), current), current, List.of());
+            }
+            if (complemented) current = spot.complement(current);
             NBA before = current;
             ProductBuildResult product = ProductConstructionWithDecomposition.eliminate(before, built, domain, q.variable());
             current = product.nba();
@@ -91,6 +107,33 @@ public final class HyperLTLModelChecker {
         }
         boolean empty = spot.isEmpty(current);
         return new Evaluation(negated ? empty : !empty, current, List.copyOf(steps));
+    }
+
+    // A prefix without any surviving violation run proves non-inclusion only
+    // if it extends to an infinite domain trace. Totality guarantees that.
+    // A surviving run proves nothing, so leave that case to Spot.
+    static boolean hasRejectedPrefix(SystemModel domain, String variable, NBA violations) {
+        if (domain.states().values().stream().anyMatch(s -> s.transitions().isEmpty())) return false;
+        var frontier = violations.initialStates();
+        String state = domain.initialState();
+        int budget = 100_000;
+        var seen = new HashSet<String>();
+        while (seen.add(state)) {
+            var source = domain.states().get(state);
+            var valuation = new HashSet<String>();
+            for (String ap : source.labels()) valuation.add(ap + "_" + variable);
+            var next = new HashSet<Integer>();
+            for (int from : frontier) {
+                for (var edge : violations.outgoing(from)) {
+                    if (--budget < 0) return false;
+                    if (edge.label().evaluate(valuation)) next.add(edge.to());
+                }
+            }
+            if (next.isEmpty()) return true;
+            frontier = next;
+            state = source.transitions().stream().min(String::compareTo).orElseThrow();
+        }
+        return false;
     }
 
     private ModelCheckingResult result(boolean holds, HyperCounterexample counterexample, int round) {

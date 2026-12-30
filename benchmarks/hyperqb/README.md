@@ -49,3 +49,29 @@ When any trace can be at goal, it retains only witnesses at goal. A
 repeating pair of nonempty frontiers after a required goal establishes
 arbitrarily long matching prefixes. Finite branching then gives an
 infinite witness. This check is specific to the archived SP formula.
+
+## Remaining 33 cases
+
+`table1/inputs.json` records each SMT command's SMV files in quantifier
+order followed by its HQ file. The first four entries come from the first
+driver and the remaining 29 from run_hltl_2.sh. Source paths are relative
+to the archive's benchmarks/sync directory. Use the same PyNuSMV environment
+as above to enumerate all 40 distinct models and compare generated inputs.
+
+    python benchmarks/hyperqb/import_table1.py
+
+Use --reuse to check an existing build/table1-smv cache and --write to
+regenerate the additional resources. The co-termination subtraction is
+guarded by x >= y to satisfy the range checker. Since x starts at 100 and
+decreases by y = 2 until zero, no reachable transition changes. Integer
+equalities use all bits needed by reachable values across the trace domains.
+Multi-system guards and state counts are explained in the benchmark guide.
+
+The file table1/references.json contains the 28 completed AutoHyper checks.
+For a repeat run with Python 3.9+ and the local executable in PowerShell, use
+
+    $names = Get-Content src/test/resources/hyperqb/additional.txt | ForEach-Object { ($_ -split ' ')[0] }
+    python -B benchmarks/hyperqb/autohyper.py AutoHyper/app/AutoHyper.exe $names --method comp --timeout 35
+
+AutoHyper requires even the unused mutation trace to occur syntactically.
+The exporter adds a tautology for that trace.
