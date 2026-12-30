@@ -64,6 +64,7 @@ tasks.register('benchmarkBundle', Zip) {
         }
         from('docs/benchmark-bundle.md') { rename { 'README.md' } }
         from('docs/hyperqb-benchmarks.md')
+        from('benchmarks/hyperqb/LICENSE.txt') { rename { 'HyperQB-LICENSE.txt' } }
     }
 }
 

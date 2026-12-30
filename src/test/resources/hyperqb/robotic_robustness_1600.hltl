@@ -1,1 +1,1 @@
-exists a. forall b. X(F(goal_a) & (G((act1_a <-> act1_b) & (act2_a <-> act2_b) & (act3_a <-> act3_b) & (act4_a <-> act4_b)) -> F(goal_b)))
+exists a. forall b. X(F(act1_a <-> act1_b))

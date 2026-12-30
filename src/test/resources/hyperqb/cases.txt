@@ -1,14 +1,14 @@
-bakery11 1924 3758
-bakery3 167 261
-bakery7 2429 4782
-bakery9 1347 2629
-NI_correct 69 72
-NI_incorrect 17 17
-robotic_robustness_100 528 1615
-robotic_robustness_1600 2428 8345
-robotic_robustness_3600 1905 6583
-robotic_robustness_400 1148 3865
-robotic_sp_100 1573 4358
-robotic_sp_1600 3245 10034
-robotic_sp_3600 404 1374
-robotic_sp_400 891 3312
+bakery11 1924 3758 12544 symmetry11.hq UNSAT
+bakery3 167 261 167 symmetry3.hq UNSAT
+bakery7 2429 4782 996 symmetry7.hq UNSAT
+bakery9 1347 2629 8464 symmetry9.hq UNSAT
+NI_correct 69 72 4761 NI_formula.hq SAT
+NI_incorrect 17 17 4761 NI_formula.hq UNSAT
+robotic_robustness_100 528 1615 266 robotic_robustness_formula.hq SAT
+robotic_robustness_1600 2428 8345 1212 robotic_robustness_formula.hq SAT_INIT
+robotic_robustness_3600 1905 6583 1852 robotic_robustness_formula.hq SAT_INIT
+robotic_robustness_400 1148 3865 572 robotic_robustness_formula.hq SAT
+robotic_sp_100 1573 4358 49 robotic_sp_formula.hq SAT
+robotic_sp_1600 3245 10034 248 robotic_sp_formula.hq SAT
+robotic_sp_3600 404 1374 357 robotic_sp_formula.hq SAT
+robotic_sp_400 891 3312 126 robotic_sp_formula.hq SAT

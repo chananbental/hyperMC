@@ -9,8 +9,9 @@ if [[ "$mode" == hyperqb || ( "$mode" == submit && "${2:-}" == hyperqb ) ]]; the
     shift
     manifest="$bundle_dir/classes/hyperqb/cases.txt"
     if [[ "${1:-}" == list ]]; then
-        echo 'case states transitions'
+        echo 'case states transitions paperStates propertySource autoHyper'
         cat "$manifest"
+        echo "Optional full_robustness_{100,400,1600,3600} uses AutoHyper 5.1.hq"
         exit 0
     fi
     if (( $# < 2 )); then
@@ -23,7 +24,7 @@ if [[ "$mode" == hyperqb || ( "$mode" == submit && "${2:-}" == hyperqb ) ]]; the
     mapfile -t cases < <(cut -d' ' -f1 "$manifest")
     (( ${#cases[@]} )) || exit 1
     if [[ "$selected" != all ]]; then
-        printf '%s\n' "${cases[@]}" | grep -Fxq -- "$selected" || { echo "Unknown case: $selected" >&2; exit 2; }
+        printf '%s\n' "${cases[@]}" | grep -Fxq -- "${selected/#full_robustness_/robotic_robustness_}" || { echo "Unknown case: $selected" >&2; exit 2; }
         cases=("$selected")
     fi
     case "$strategy" in

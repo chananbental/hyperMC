@@ -1,2 +1,6 @@
 scripts/hpc/*.sh text eol=lf
 scripts/hpc/*.sbatch text eol=lf
+benchmarks/hyperqb/*.smv -text
+benchmarks/hyperqb/*.hq -text
+benchmarks/hyperqb/LICENSE.txt -text
+src/test/resources/hyperqb/cases.txt text eol=lf
