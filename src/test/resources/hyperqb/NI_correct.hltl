@@ -1,0 +1,1 @@
+forall a. exists b. X(F(!(pin2_a <-> pin2_b) | !(pin1_a <-> pin1_b) | !(pin0_a <-> pin0_b)) & ((!halt_a | !halt_b) U (halt_a & halt_b & (result2_a <-> result2_b) & (result1_a <-> result1_b) & (result0_a <-> result0_b))))

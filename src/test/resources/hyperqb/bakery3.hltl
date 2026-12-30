@@ -1,0 +1,22 @@
+forall a. exists b. G((p1token_a <-> p2token_b) &
+(p2token_a <-> p1token_b) &
+(p1bit0_a <-> p2bit0_b) &
+(p1bit1_a <-> p2bit1_b) &
+(p1bit2_a <-> p2bit2_b) &
+(p2bit0_a <-> p1bit0_b) &
+(p2bit1_a <-> p1bit1_b) &
+(p2bit2_a <-> p1bit2_b) &
+(p1token_a <-> p3token_b) &
+(p3token_a <-> p1token_b) &
+(p1bit0_a <-> p3bit0_b) &
+(p1bit1_a <-> p3bit1_b) &
+(p1bit2_a <-> p3bit2_b) &
+(p3bit0_a <-> p1bit0_b) &
+(p3bit1_a <-> p1bit1_b) &
+(p3bit2_a <-> p1bit2_b) &
+(p2bit0_a <-> p3bit0_b) &
+(p2bit1_a <-> p3bit1_b) &
+(p2bit2_a <-> p3bit2_b) &
+(p3bit0_a <-> p2bit0_b) &
+(p3bit1_a <-> p2bit1_b) &
+(p3bit2_a <-> p2bit2_b))

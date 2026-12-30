@@ -3,6 +3,42 @@ set -euo pipefail
 
 bundle_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 mode="${1:-all}"
+if [[ "$mode" == hyperqb || ( "$mode" == submit && "${2:-}" == hyperqb ) ]]; then
+    submit=false
+    if [[ "$mode" == submit ]]; then submit=true; shift; fi
+    shift
+    manifest="$bundle_dir/classes/hyperqb/cases.txt"
+    if [[ "${1:-}" == list ]]; then
+        echo 'case states transitions'
+        cat "$manifest"
+        exit 0
+    fi
+    if (( $# < 2 )); then
+        echo 'Usage: bash run-benchmarks.sh [submit] hyperqb CASE|all exact|scc|reachability|all [sbatch options]' >&2
+        exit 2
+    fi
+    selected="$1"
+    strategy="$2"
+    shift 2
+    mapfile -t cases < <(cut -d' ' -f1 "$manifest")
+    (( ${#cases[@]} )) || exit 1
+    if [[ "$selected" != all ]]; then
+        printf '%s\n' "${cases[@]}" | grep -Fxq -- "$selected" || { echo "Unknown case: $selected" >&2; exit 2; }
+        cases=("$selected")
+    fi
+    case "$strategy" in
+        all) strategies=(exact scc reachability) ;;
+        exact|scc|reachability) strategies=("$strategy") ;;
+        *) echo "Unknown strategy: $strategy" >&2; exit 2 ;;
+    esac
+    if $submit; then
+        cd -- "$bundle_dir"
+        exec sbatch --export=ALL --job-name=hypermc-hyperqb "$@" \
+            "$bundle_dir/benchmarks.sbatch" hyperqb "$selected" "$strategy"
+    fi
+    (( $# == 0 )) || { echo 'Resource options require submit.' >&2; exit 2; }
+    mode=hyperqb
+fi
 if [[ "$mode" == submit ]]; then
     shift
     mode="${1:-all}"
@@ -14,6 +50,7 @@ if [[ "$mode" == submit ]]; then
 fi
 
 case "$mode" in
+    hyperqb) ;;
     all) selectors=(--select-class=org.openu.hyperltl.mc.ModelCheckerTest --select-class=org.openu.hyperltl.mc.ExactModelCheckerTest) ;;
     approximate) selectors=(--select-class=org.openu.hyperltl.mc.ModelCheckerTest) ;;
     exact) selectors=(--select-class=org.openu.hyperltl.mc.ExactModelCheckerTest) ;;
@@ -38,12 +75,26 @@ done
 
 # The existing tests write relative to their working directory. Isolate each run.
 output_dir="${2:-$bundle_dir/results/$(date +%Y%m%d-%H%M%S)-$$}"
+if [[ "$mode" == hyperqb ]]; then output_dir="${HYPERQB_OUTPUT_DIR:-$output_dir}"; fi
 mkdir -p -- "$output_dir"
 cd -- "$output_dir"
 echo "Benchmark results: $PWD"
 java -version
 ltl2tgba --version
 autfilt --version
+
+if [[ "$mode" == hyperqb ]]; then
+    failed=0
+    for name in "${cases[@]}"; do
+        for strategy in "${strategies[@]}"; do
+            echo "Running $name $strategy"
+            java "-Xmx${HYPERQB_HEAP:-4g}" "-XX:ActiveProcessorCount=${SLURM_CPUS_PER_TASK:-1}" \
+                -cp "$bundle_dir/classes:$bundle_dir/lib/*" org.openu.hyperltl.mc.HyperQBBenchmark \
+                "$name" "$strategy" "$PWD/results.tsv" || failed=1
+        done
+    done
+    exit "$failed"
+fi
 
 exec java -Xmx4g "-XX:ActiveProcessorCount=${SLURM_CPUS_PER_TASK:-1}" -Djava.awt.headless=true \
     -Djunit.jupiter.execution.parallel.enabled=false \

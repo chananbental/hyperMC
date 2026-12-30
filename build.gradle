@@ -63,6 +63,7 @@ tasks.register('benchmarkBundle', Zip) {
             filter(org.apache.tools.ant.filters.FixCrLfFilter, eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('lf'))
         }
         from('docs/benchmark-bundle.md') { rename { 'README.md' } }
+        from('docs/hyperqb-benchmarks.md')
     }
 }
 
@@ -201,4 +202,14 @@ tasks.register('summarizeModelCheckerValidation') {
             throw new GradleException("Validation results are incomplete or failed; see ${summary}")
         }
     }
+}
+
+tasks.register('benchmarkHyperQB', JavaExec) {
+    group = 'verification'
+    description = 'Run one HyperQB Table 1 case, or list available cases.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.openu.hyperltl.mc.HyperQBBenchmark'
+    maxHeapSize = '4g'
+    args providers.gradleProperty('case').getOrElse('list'),
+            providers.gradleProperty('strategy').getOrElse('exact')
 }
